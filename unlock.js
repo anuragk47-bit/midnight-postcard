@@ -1,191 +1,83 @@
 'use strict';
-(async function(){
-  const launch=window.postcardFragment||'';
-  delete window.postcardFragment;
-  const $=id=>document.getElementById(id);
-  const hint=$('hint'), status=$('status'), button=$('open'), other=$('other'), form=$('invite'), shared=$('shared-pass'), sharedCode=$('shared-code');
-  const utf=new TextEncoder();
-  const random=size=>crypto.getRandomValues(new Uint8Array(size));
-  const encode=src=>btoa(String.fromCharCode(...new Uint8Array(src))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-  const digest=async data=>encode(await crypto.subtle.digest('SHA-256',data));
-  const aad=utf.encode('Midnight Postcard v1');
-  const encryptionKey=(raw,usages)=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,usages);
-  const params=iv=>({name:'AES-GCM',iv,additionalData:aad});
-  const label='Midnight Postcard';
-  let manifest,storageId,invitation,device,mode,codeUnlocked=false;
-
-  function action(name,caption,explanation){
-    mode=name;
-    hint.textContent=explanation;
-    status.textContent='';
-    form.hidden=name!=='invite';
-    shared.hidden=true;
-    button.hidden=!form.hidden;
-    button.querySelector('span').textContent=caption;
-    other.hidden=!(name==='unlock'||name==='finish');
-    other.textContent=name==='finish'?'Start setup again':'Use a new invitation';
+(()=>{
+  const $=s=>document.querySelector(s);
+  const note=$('.lock-note'), hint=$('#lock-hint'), keys=$('#keys');
+  const slots=[...document.querySelectorAll('.digits span')];
+  const initial=hint.textContent, utf=new TextEncoder();
+  let typed='', checking=false;
+  const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  async function request(url,options={}){
+    const ctl=new AbortController();
+    const timer=setTimeout(()=>ctl.abort(),35000);
+    try{
+      const response=await fetch(url,{...options,signal:ctl.signal,cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
+      if(response.status===403)return {message:'Nope, try once more :)'};
+      if(response.status===429){
+        const seconds=Number((await response.json()).retry)||60;
+        return {message:'Too many tries. Wait '+Math.ceil(seconds/60)+' min.'};
+      }
+      if(!response.ok)throw Error('unavailable');
+      return options.method==='POST'||url.endsWith('.json')?await response.json():await response.arrayBuffer();
+    }finally{clearTimeout(timer)}
   }
-  function askForSharedCode(){
-    shared.hidden=false;
-    form.hidden=true;
-    button.hidden=true;
-    other.hidden=true;
-    hint.textContent='A little code only you two know, then your device lock.';
-    sharedCode.focus();
+  function draw(){
+    slots.forEach((el,i)=>el.textContent=typed[i]||'');
+    $('.digits').setAttribute('aria-label',typed.length+' of 4 digits entered');
   }
-  function askForLink(){
-    action('invite','','Open the private link you received to set up this device. You can also paste it here.');
+  function retry(message){
+    typed='';draw();note.classList.add('wrong');
+    hint.textContent=message;checking=false;
   }
-  function display(){
-    if(device&&(device.wrapped||invitation)){
-      action('unlock','Unlock postcard','Use your device’s face recognition, fingerprint or PIN.');
-    }else if(invitation){
-      action('register','Set up passkey','Use your device lock to open this little surprise. Your face stays private.');
-    }else{
-      askForLink();
-      if(device)hint.textContent='This device needs the private invitation link each time. Open it or paste it below.';
-    }
-  }
-  async function readInvitation(fragment){
-    if(!/^#open=[a-zA-Z0-9_-]{86}$/.test(fragment))return null;
-    const key=decode(fragment.slice(6));
-    return key.length===64&&await digest(key)===manifest.invite?key:null;
-  }
-  function persist(){
-    try{localStorage.setItem(storageId,JSON.stringify(device));return true}
-    catch{return false}
-  }
-  function verified(credential){
-    if(!credential)throw Error('cancelled');
-    const data=credential.response.authenticatorData||credential.response.getAuthenticatorData?.();
-    if(!data||(new Uint8Array(data)[32]&5)!==5)throw Error('verification');
-    return credential.getClientExtensionResults().prf?.results?.first;
-  }
-  async function wrap(result){
-    const iv=random(12);
-    const key=await encryptionKey(result,['encrypt']);
-    device.iv=encode(iv);
-    device.wrapped=encode(await crypto.subtle.encrypt(params(iv),key,invitation));
-    persist();
-  }
-  async function create(){
-    const salt=random(32);
-    const credential=await navigator.credentials.create({publicKey:{
-      rp:{name:label,id:location.hostname},
-      user:{id:random(32),name:label,displayName:label},
-      challenge:random(32),
-      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
-      authenticatorSelection:{userVerification:'required',residentKey:'preferred'},
-      hints:['client-device'],timeout:90000,attestation:'none',
-      extensions:{prf:{eval:{first:salt}}}
-    }});
-    const secret=verified(credential);
-    device={id:encode(credential.rawId),salt:encode(salt)};
-    persist();
-    if(secret)await wrap(secret);
-    else if(credential.getClientExtensionResults().prf?.enabled){
-      action('finish','Confirm passkey','Confirm once more so you can use the regular website link next time.');
-      return;
-    }
-    display();
-    await reveal();
-  }
-  async function use(){
-    const credential=await navigator.credentials.get({publicKey:{
-      rpId:location.hostname,challenge:random(32),timeout:90000,
-      userVerification:'required',hints:['client-device'],
-      allowCredentials:[{type:'public-key',id:decode(device.id)}],
-      extensions:{prf:{eval:{first:decode(device.salt)}}}
-    }});
-    if(!credential||encode(credential.rawId)!==device.id)throw Error('verification');
-    const secret=verified(credential);
-    if(device.wrapped){
-      if(!secret)throw Error('missing-secret');
-      const key=await encryptionKey(secret,['decrypt']);
-      invitation=new Uint8Array(await crypto.subtle.decrypt(params(decode(device.iv)),key,decode(device.wrapped)));
-    }else if(secret&&invitation)await wrap(secret);
-    await reveal();
-  }
-  async function reveal(){
-    if(!invitation||await digest(invitation)!==manifest.invite)throw Error('verification');
-    status.textContent='Opening your postcard…';
-    const response=await fetch('postcard.bin?v='+encodeURIComponent(manifest.version),{referrerPolicy:'no-referrer'});
-    if(!response.ok)throw Error('download');
-    const data=new Uint8Array(await response.arrayBuffer());
-    const key=await encryptionKey(invitation.subarray(0,32),['decrypt']);
-    const bytes=await crypto.subtle.decrypt(params(data.subarray(0,12)),key,data.subarray(12));
-    const page=new TextDecoder().decode(bytes);
-    const pairing='pp1-'+encode(invitation.subarray(32));
-    invitation.fill(0);
-    invitation=null;
+  async function open(code){
+    const proof=hex(await crypto.subtle.digest('SHA-256',utf.encode('postcard-v2/'+code)));
+    const result=await request('https://pocket-prints-sync.hatchable.site/api/postcard',{method:'POST',body:new URLSearchParams({proof})});
+    if(result.message)return retry(result.message);
+    if(!/^[a-f0-9]{64}$/.test(result.factor))throw Error('service');
+    const salt=Uint8Array.from(result.factor.match(/../g),s=>parseInt(s,16));
+    const base=await crypto.subtle.importKey('raw',utf.encode(code),'PBKDF2',false,['deriveKey']);
+    const key=crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    hint.textContent='Opening your scrapbook…';
+    const {version}=await request('postcard.json');
+    if(!version)throw Error('download');
+    const data=new Uint8Array(await request('postcard.bin?v='+encodeURIComponent(version)));
+    const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:utf.encode('Midnight Postcard v2')},await key,data.subarray(12));
+    hint.textContent='You got it!';
+    note.classList.add('unlocked');
+    $('.padlock use').setAttribute('href','#mail');
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)await new Promise(r=>setTimeout(r,430));
     document.open();
-    window.postcardAlbum=pairing;
-    document.write(page);
+    document.write(new TextDecoder().decode(bytes));
     document.close();
     window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
   }
-  button.onclick=async()=>{
-    if(button.disabled)return;
-    button.disabled=other.disabled=true;
-    status.textContent='';
-    try{
-      if(mode==='register')await create();
-      else await use();
-    }catch(e){
-      if(e.name==='NotAllowedError'||e.name==='AbortError')status.textContent='Still locked. Try again when you’re ready.';
-      else if(e.message==='download'||e.name==='TypeError')status.textContent='Check your connection and try again.';
-      else if(e.name==='NotSupportedError'||e.name==='SecurityError')status.textContent='Open the invitation in Safari, Chrome or Edge with a device lock enabled.';
-      else status.textContent='Couldn’t unlock. Try again or open the original invitation in your regular browser.';
-    }finally{button.disabled=other.disabled=false}
-  };
-  other.onclick=()=>{
-    if(mode==='finish'&&invitation){
-      device=null;display();
-    }else{askForLink();$('link').focus()}
-  };
-  shared.onsubmit=e=>{
-    e.preventDefault();
-    if(sharedCode.value==='0130'){
-      codeUnlocked=true;
-      sharedCode.value='';
-      if(invitation||device)display();else askForLink();
-    }else{
-      status.textContent='That code is not quite right.';
-      sharedCode.select();
-    }
-  };
-  form.onsubmit=async e=>{
-    e.preventDefault();
-    const raw=$('link').value.trim();
-    $('link').value='';
-    try{
-      const url=new URL(raw);
-      if(url.origin!==location.origin||url.pathname!==location.pathname.replace(/index\.html$/,''))throw Error();
-      const seed=await readInvitation(url.hash);
-      if(!seed)throw Error();
-      invitation=seed;
-      device=null;
-      display();
-    }catch{status.textContent='That link didn’t match. Paste the full private link.'}
-  };
-  if(!crypto.subtle){
-    hint.textContent='Open your invitation in a modern browser with JavaScript enabled.';
-    return;
+  function press(key){
+    if(checking)return;
+    note.classList.remove('wrong');
+    hint.textContent=initial;
+    if(key==='clear')typed='';
+    else if(key==='erase')typed=typed.slice(0,-1);
+    else typed+=key;
+    draw();
+    if(typed.length!==4)return;
+    checking=true;
+    hint.textContent='One little second…';
+    const code=typed;typed='';
+    slots.forEach(el=>el.textContent='•');
+    open(code).catch(()=>retry('Couldn’t connect. Try again in a moment.'));
   }
-  try{
-    const response=await fetch('postcard.json',{cache:'no-store'});
-    if(!response.ok)throw Error();
-    manifest=await response.json();
-    storageId='midnight-postcard-v1/'+manifest.invite;
-    try{device=JSON.parse(localStorage.getItem(storageId))}catch{}
-    invitation=await readInvitation(launch);
-    if(codeUnlocked){
-      if(launch&&!invitation)status.textContent='That invitation didn’t match. Check the full link.';
-      display();
-    }else askForSharedCode();
-    if(launch&&!invitation)status.textContent='That invitation didn’t match. Check the full link.';
-  }catch{
-    hint.textContent='Can’t reach the postcard. Reopen the original link when you’re online.';
+  for(const key of ['1','2','3','4','5','6','7','8','9','clear','0','erase']){
+    const button=document.createElement('button');
+    if(key==='erase'){
+      button.id='erase';button.setAttribute('aria-label','Delete last digit');
+      button.innerHTML='<svg viewBox="0 0 34 24"><path d="M2 12 10 2 32 2 32 22 10 22ZM16 7l10 10m-10 0L26 7"/></svg>';
+    }else if(key==='clear'){button.id='clear';button.textContent='Clear'}
+    else button.textContent=key;
+    button.onclick=()=>press(key);keys.append(button);
   }
+  document.addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(/^[0-9]$/.test(e.key))press(e.key);
+    else if(e.key==='Backspace'){e.preventDefault();press('erase')}
+    else if(e.key==='Delete')press('clear');
+  });
 })();
