@@ -38,8 +38,10 @@
     action('invite','','Open the private link you received to set up this device. You can also paste it here.');
   }
   function display(){
-    if(invitation){
-      action('unlock','Open postcard','Your shared code is accepted. Open the private postcard when you’re ready.');
+    if(device&&(device.wrapped||invitation)){
+      action('unlock','Unlock postcard','Use your device’s face recognition, fingerprint or PIN.');
+    }else if(invitation){
+      action('register','Set up passkey','Use your device lock to open this little surprise. Your face stays private.');
     }else{
       askForLink();
       if(device)hint.textContent='This device needs the private invitation link each time. Open it or paste it below.';
@@ -128,8 +130,7 @@
     button.disabled=other.disabled=true;
     status.textContent='';
     try{
-      if(mode==='unlock')await reveal();
-      else if(mode==='register')await create();
+      if(mode==='register')await create();
       else await use();
     }catch(e){
       if(e.name==='NotAllowedError'||e.name==='AbortError')status.textContent='Still locked. Try again when you’re ready.';
@@ -148,7 +149,7 @@
     if(sharedCode.value==='0130'){
       codeUnlocked=true;
       sharedCode.value='';
-      display();
+      if(invitation||device)display();else askForLink();
     }else{
       status.textContent='That code is not quite right.';
       sharedCode.select();
@@ -179,7 +180,10 @@
     storageId='midnight-postcard-v1/'+manifest.invite;
     try{device=JSON.parse(localStorage.getItem(storageId))}catch{}
     invitation=await readInvitation(launch);
-    if(codeUnlocked)display();else askForSharedCode();
+    if(codeUnlocked){
+      if(launch&&!invitation)status.textContent='That invitation didn’t match. Check the full link.';
+      display();
+    }else askForSharedCode();
     if(launch&&!invitation)status.textContent='That invitation didn’t match. Check the full link.';
   }catch{
     hint.textContent='Can’t reach the postcard. Reopen the original link when you’re online.';
