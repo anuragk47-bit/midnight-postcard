@@ -10,6 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23db3840' d='M20 35C-19 10 11-4 20 10 29-4 59 10 20 35'/%3E%3C/svg%3E">
   <script>if (location.hash) history.replaceState(null,'',location.pathname)</script>
   <link rel="stylesheet" href="envelope.css?v=2">
+  <link rel="stylesheet" href="paper.css?v=1">
   <script defer src="unlock.js?v=3"></script>
 </head>
 <body>
@@ -29,8 +30,45 @@
   <div id="grain" aria-hidden="true"></div>
   <main>
     <section id="lock" class="scene" aria-labelledby="lock-title">
+      <div class="margin-art" aria-hidden="true">
+        <img class="post-mark" alt="" src="postage.svg">
+        <img class="posy" alt="" src="flowers.svg">
+        <svg class="hearts-sketch" viewBox="0 0 135 120">
+          <path d="M22 25Q9 20 5 19m32-4-7-11m84 69 12-4m-8 16 9 1" stroke="#d83643" stroke-width="4.6"/>
+          <g transform="rotate(12 57 58)">
+            <path d="M57 100C32 79 1 55 17 35C30 20 49 34 55 52C63 22 89 10 99 30Q112 55 57 100Z" fill="#f26868" stroke="none"/>
+            <path d="M56 103C35 80-3 54 16 32Q35 14 54 48C61 17 89 7 100 25C117 52 73 86 56 103Z" stroke-width="4"/>
+            <path d="M23 48Q22 36 33 36" stroke="#ffc6b1" stroke-width="6"/>
+            <path d="M49 86 66 76M39 76 57 66m-24 1 13-7m16 27-8 5" stroke="#cf3c48" stroke-width="2.9" opacity=".7"/>
+          </g>
+          <path d="M87 114C62 77 88 70 93 91C109 69 129 95 87 114Z" fill="#fff9eb" stroke="#da3947" stroke-width="4"/>
+        </svg>
+        <svg class="plane-sketch" viewBox="0 0 310 240">
+          <path class="love-trail" d="M5 214C94 239 202 165 135 103C85 57 32 119 89 142C49 99 15 141 60 173C106 205 191 188 225 93" stroke-width="3.2" stroke-dasharray="7 10" stroke="#455d7c"/>
+          <g class="paper-flight" transform="translate(192 12) rotate(-9 50 40)" stroke-width="3.8">
+            <path d="M4 30 103 4 67 90 40 58 26 76 28 49Z" fill="#fffdf4"/>
+            <path d="M26 76 28 49 103 4 40 58Z" fill="#a9cee8"/><path d="M26 76 36 52 45 62Z" fill="#40556b"/>
+            <path d="M4 30 103 4 67 90 36 52 26 76 28 49 4 30ZM28 49 103 4 36 52M26 76 44 61"/>
+            <path d="M69 69 91 25M15 31 45 23" stroke-width="1.8"/>
+          </g>
+        </svg>
+        <svg class="ink-star sun-left" viewBox="0 0 64 60"><path d="M5 35Q26 35 27 9Q30 32 49 32Q29 36 27 56Q24 38 5 35ZM42 13Q52 12 52 3Q54 13 62 12Q53 15 53 22Q52 14 42 13Z"/></svg>
+        <svg class="ink-star sun-right" viewBox="0 0 64 60"><path d="M5 35Q26 35 27 9Q30 32 49 32Q29 36 27 56Q24 38 5 35ZM42 13Q52 12 52 3Q54 13 62 12Q53 15 53 22Q52 14 42 13Z"/></svg>
+      </div>
       <div class="lock-note">
         <i class="tape"></i>
+        <svg class="pin-clip" viewBox="0 0 45 98" aria-hidden="true">
+          <path d="M32 33 31 13C29-3 6-1 6 14L7 78Q7 94 22 94Q40 94 39 78L38 30Q38 20 29 20Q20 20 20 29L21 73" stroke="#6d6162" stroke-width="5"/>
+          <path d="M31 32 30 12C28-3 5-1 5 14L6 77Q6 93 21 93Q39 93 38 77L37 29Q37 19 28 19Q19 19 19 28L20 72" stroke="#f6c685" stroke-width="3"/>
+        </svg>
+        <svg class="lock-rays" viewBox="0 0 200 80" aria-hidden="true">
+          <path d="m32 12 9 12M15 36l16 3M19 64l14-7M171 12l-10 11M184 37l-15 2M180 65l-15-7" stroke="#df4548" stroke-width="4.8"/>
+        </svg>
+        <svg class="lucky-star" viewBox="0 0 74 76" aria-hidden="true">
+          <path d="M13 68L21 43 4 25 28 26 39 4 49 28 71 30 54 46 59 70 36 56Z" stroke="#fffdf6" stroke-width="10" fill="#fffdf6"/>
+          <path d="M13 68L21 43 4 25 28 26 39 4 49 28 71 30 54 46 59 70 36 56Z" fill="#ffcf59" stroke-width="3.5"/>
+          <path d="m33 29 6-12M15 31l8 .4" stroke="#fff2b7" stroke-width="3"/>
+        </svg>
         <svg class="padlock" aria-hidden="true"><use href="#lock-icon"/></svg>
         <h1 id="lock-title" tabindex="-1">Know the code?</h1>
         <p id="lock-hint" role="status">Our anniversary (day then month)</p>
