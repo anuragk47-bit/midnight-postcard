@@ -29,7 +29,43 @@
     typed='';draw();note.classList.add('wrong');
     hint.textContent=message;checking=false;
   }
+  // Small, optional read-ahead after successful unlock. Failures fall back
+  // to the album's normal fetches, and never block the scrapbook itself.
+  async function prepareAlbum(key,envelope){
+    if(!envelope)return null;
+    const packed=Uint8Array.from(atob(envelope),c=>c.charCodeAt(0));
+    const proof=hex(await crypto.subtle.decrypt({
+      name:'AES-GCM',iv:packed.subarray(0,12),additionalData:utf.encode('Midnight album request v1')
+    },key,packed.subarray(12)));
+    const read=async(op,args)=>{
+      const ctl=new AbortController();
+      const timer=setTimeout(()=>ctl.abort(),4500);
+      try{
+        const body=new FormData();
+        for(const [k,v] of Object.entries({proof,op,...args}))body.set(k,v);
+        const r=await fetch('https://pocket-prints-sync.hatchable.site/api/album',{
+          method:'POST',body,signal:ctl.signal,cache:'no-store',
+          credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'
+        });
+        return r.ok?await r.json():null;
+      }catch{return null}finally{clearTimeout(timer)}
+    };
+    const first=await read('list',{after:'0'});
+    if(!Array.isArray(first?.items))return null;
+    const batches=new Map();
+    let cached=false;
+    try{cached=localStorage.getItem('album-previews-ready')==='yes'}catch{}
+    if(!cached&&first.items.length<300){
+      const newest=first.items.filter(r=>!r.gone&&r.has_preview).slice(-12).reverse();
+      for(let i=0;i<newest.length;i+=4){
+        const items=newest.slice(i,i+4).map(r=>r.item).join(',');
+        batches.set(items,read('previews',{items}));
+      }
+    }
+    return {first,batches,at:Date.now()};
+  }
   async function open(code){
+    const metadata=request('postcard.json').catch(()=>null);
     const proof=hex(await crypto.subtle.digest('SHA-256',utf.encode('postcard-v2/'+code)));
     const result=await request('https://pocket-prints-sync.hatchable.site/api/postcard',{method:'POST',body:new URLSearchParams({proof})});
     if(result.message)return retry(result.message);
@@ -38,8 +74,9 @@
     const base=await crypto.subtle.importKey('raw',utf.encode(code),'PBKDF2',false,['deriveKey']);
     const key=crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},base,{name:'AES-GCM',length:256},false,['decrypt']);
     hint.textContent='Opening your scrapbook…';
-    const {version}=await request('postcard.json');
+    const {version,album}=await metadata||{};
     if(!version)throw Error('download');
+    const warm=key.then(k=>prepareAlbum(k,album)).catch(()=>null);
     const data=new Uint8Array(await request('postcard.bin?v='+encodeURIComponent(version)));
     const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:utf.encode('Midnight Postcard v2')},await key,data.subarray(12));
     hint.textContent='You got it!';
@@ -47,6 +84,7 @@
     $('.padlock use').setAttribute('href','#mail');
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)await new Promise(r=>setTimeout(r,430));
     document.open();
+    window.postcardPreload=warm;
     document.write(new TextDecoder().decode(bytes));
     document.close();
     window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
