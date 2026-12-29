@@ -10,7 +10,8 @@
     const ctl=new AbortController();
     const timer=setTimeout(()=>ctl.abort(),35000);
     try{
-      const response=await fetch(url,{...options,signal:ctl.signal,cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
+      const cache=url.startsWith('postcard.bin?v=')?'force-cache':'no-store';
+      const response=await fetch(url,{...options,signal:ctl.signal,cache,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'});
       if(response.status===403)return {message:'Nope, try once more :)'};
       if(response.status===429){
         const seconds=Number((await response.json()).retry)||60;
