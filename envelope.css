@@ -1,0 +1,39 @@
+@font-face{font-family:Caveat;src:url(caveat-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Patrick;src:url(patrick-hand-latin-400-normal.woff2)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color:#1b2d47;font:400 21px/1.32 Patrick,sans-serif;--pen:Caveat,"Segoe Print",cursive;--red:#db3840}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px 14px;
+ background-color:#faf6ea;background-image:linear-gradient(#507e9c18 1px,transparent 1px),linear-gradient(90deg,#507e9c18 1px,transparent 1px),radial-gradient(ellipse at 46% 48%,#fffaf0a6,#faf5e930 65%,#d5c29931);
+ background-position:center;background-size:28px 28px,28px 28px,100% 100%}
+body::after{content:'';position:fixed;inset:0;opacity:.18;mix-blend-mode:multiply;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h180v180H0z' opacity='.82' filter='url(%23f)'/%3E%3C/svg%3E")}
+main{text-align:center;width:min(100%,540px);min-width:0}
+svg{display:block;overflow:visible;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.drawing{width:min(91%,49vh,400px);margin:0 auto}
+.paper{filter:drop-shadow(2px 9px 5px #432b1124)}
+.seal{transform-origin:220px 145px}
+h1{font:700 clamp(39px,10.8vw,74px)/1.08 var(--pen);margin:0;letter-spacing:-.035em;transform:rotate(-2.5deg)}
+h1 span{color:var(--red);position:relative;white-space:nowrap}
+h1 svg{position:absolute;width:103%;bottom:-.06em;left:0}
+p{margin:1.36em auto 1.06em;max-width:17em;text-wrap:balance}
+button{cursor:pointer;background:var(--red);color:white;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:4px 25px 5px;
+ border-radius:15px 20px 14px 18px / 19px 16px 18px 15px;border:2.5px solid #1b2d47;
+ font:700 clamp(25px,6.6vw,32px)/1 var(--pen);box-shadow:2px 4px 0 #1b2d47;rotate:-1.3deg;transition:scale .2s}
+button svg{width:.9em;height:.9em;stroke-width:2.4}
+button:hover{scale:1.035}
+button:active{scale:.96}
+button:disabled{cursor:wait;opacity:.72}
+button:focus-visible,input:focus-visible{outline:3px dashed #1659a6;outline-offset:5px}
+#status{margin:16px auto 0;color:#982b34;font-size:.92rem}
+#status:empty{display:none}
+.secondary{display:flex;margin:15px auto 0;color:#1659a6;background:none;border:0;box-shadow:none;text-decoration:underline;font-size:21px;min-height:42px;rotate:0}
+label{position:absolute;clip-path:inset(50%)}
+input{display:block;margin:18px auto;width:min(90%,300px);font:inherit;text-align:center;border:0;border-bottom:2px solid #91aac5;background:#fffdf5;padding:7px}
+@media(max-width:600px){body{background-size:21px 21px,21px 21px,100% 100%}p{font-size:19px}}
+@media(max-height:500px){.drawing{width:min(43vh,220px)}h1{font-size:38px}p{font-size:17px;margin:.8em auto}button{min-height:45px;font-size:24px}}
+@media(prefers-reduced-motion:no-preference){
+  .seal{animation:beat 3s ease-in-out infinite}
+  .drawing{animation:arrive .56s ease-out}
+  @keyframes beat{0%,74%,100%{scale:1}80%{scale:1.11}86%{scale:.99}91%{scale:1.07}}
+  @keyframes arrive{from{transform:rotate(8deg) translateY(-14px);opacity:.2}}
+}

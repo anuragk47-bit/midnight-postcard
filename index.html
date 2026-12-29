@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf6ea">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,noarchive">
+  <title>Midnight Postcard ♡</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23db3840' d='M20 35C-19 10 11-4 20 10 29-4 59 10 20 35'/%3E%3C/svg%3E">
+  <script>
+    // Remove the private fragment before loading the rest of the page.
+    window.postcardFragment = location.hash;
+    if(location.hash) history.replaceState(null,'',location.pathname);
+  </script>
+  <link rel="stylesheet" href="envelope.css">
+  <script defer src="unlock.js"></script>
+</head>
+<body>
+  <main>
+    <svg class="drawing" viewBox="0 0 440 280" role="img" aria-label="A handwritten envelope with a red heart-shaped lock">
+      <defs>
+        <path id="twinkle" d="M0 -14 Q2 -2 10 0 Q2 2 0 14 Q-2 2 -10 0 Q-2 -2 0 -14Z"/>
+        <path id="love" d="M0 11 Q-21 -3 -12 -9 Q-4 -14 0 -3 Q5 -15 13 -10 Q23 -4 0 11Z"/>
+      </defs>
+      <g class="doodles" stroke-width="2.6">
+        <path d="M7 139C17 170 64 171 56 147C48 124 10 159 53 191L97 214" stroke-dasharray="4 7" stroke-width="1.7"/>
+        <g transform="translate(29 54) rotate(13)">
+          <path d="M3 18 63 1 45 52 29 33 15 44 19 25Z" fill="#fffdf4"/>
+          <path d="M19 25 63 1 29 33 15 44Z" fill="#bbd9ed"/>
+        </g>
+        <use href="#twinkle" x="113" y="35" fill="#ffcd59"/>
+        <use href="#twinkle" x="385" y="180" fill="#ffd663" transform="rotate(8 385 180)"/>
+        <use href="#twinkle" x="404" y="157" fill="#fff8db"/>
+        <use href="#love" x="328" y="237" fill="#fc9e9a" transform="rotate(16 328 237)"/>
+        <path stroke="#db3840" stroke-width="4" d="M358 52l7 -21m9 32 22 -17m-15 34 23 -3M86 229l-13 13m9 -30 -18 4"/>
+      </g>
+      <g transform="rotate(-6 218 145)">
+        <g class="paper">
+          <path fill="#f7e5bf" d="M90 55 Q219 51 349 56 L353 222 Q203 225 89 221Z"/>
+          <path fill="#fffcf1" d="M89 220 211 119 Q220 112 234 122 L353 222 Q219 226 89 220Z"/>
+          <path fill="#e3c9a4" stroke="none" d="M90 64 L214 165 Q222 171 233 162 L349 64Z"/>
+          <path fill="#fffaf0" d="M90 55 Q199 51 349 56 L231 153 Q220 162 210 155Z"/>
+          <path stroke="#bf4742" stroke-width="1.7" stroke-dasharray="7 6" d="M108 62 L206 143 M332 62 234 143M102 212 Q193 214 341 213"/>
+        </g>
+        <g class="seal">
+          <path d="M202 131V119C201 88 240 89 239 119V133" stroke-width="13"/>
+          <path d="M202 131V119C201 88 240 89 239 119V133" stroke-width="6.5" stroke="#ffd274"/>
+          <path d="M221 184 C204 169 175 155 182 133 C188 116 208 116 220 130 C235 113 258 120 260 140 C262 157 238 176 221 184Z" fill="#b92f3d"/>
+          <path d="M221 177 C203 164 174 148 182 129 C189 112 210 115 220 127 C237 107 264 121 259 141 C254 156 236 168 221 177Z" fill="#ed4951"/>
+          <path d="M192 134q2 -9 13 -9" stroke="#ffcec1" stroke-width="4"/>
+          <path d="M217 146a6 6 0 1 1 7 0l3 11h-13Z" fill="#1b2d47" stroke-width="1.3"/>
+        </g>
+      </g>
+    </svg>
+    <h1>For your <span>eyes only<svg viewBox="0 0 228 17" aria-hidden="true"><path d="M3 13Q85 1 225 7M61 14Q134 7 204 12"/></svg></span></h1>
+    <p id="hint">Opening your postcard…</p>
+    <noscript>Turn on JavaScript to open this postcard.</noscript>
+    <button id="open" hidden>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M2 10V5q0-3 3-3h5m12 0h5q3 0 3 3v5m0 12v5q0 3-3 3h-5m-12 0H5q-3 0-3-3v-5M10 11v3m12-3v3M16 10v8l-2 1m-4 3q6 5 12 0"/>
+      </svg>
+      <span>Unlock postcard</span>
+    </button>
+    <form id="invite" hidden>
+      <label for="link">Private invitation link</label>
+      <input type="password" id="link" placeholder="Paste your private link" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <button type="submit">Continue</button>
+    </form>
+    <p id="status" role="status"></p>
+    <button class="secondary" hidden id="other">Use an invitation instead</button>
+  </main>
+</body>
+</html>
