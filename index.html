@@ -56,6 +56,11 @@
     <h1>For your <span>eyes only<svg viewBox="0 0 228 17" aria-hidden="true"><path d="M3 13Q85 1 225 7M61 14Q134 7 204 12"/></svg></span></h1>
     <p id="hint">Opening your postcard…</p>
     <noscript>Turn on JavaScript to open this postcard.</noscript>
+    <form id="shared-pass">
+      <label for="shared-code">Your little shared code</label>
+      <input id="shared-code" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" autocomplete="off" required>
+      <button type="submit">Continue</button>
+    </form>
     <button id="open" hidden>
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path d="M2 10V5q0-3 3-3h5m12 0h5q3 0 3 3v5m0 12v5q0 3-3 3h-5m-12 0H5q-3 0-3-3v-5M10 11v3m12-3v3M16 10v8l-2 1m-4 3q6 5 12 0"/>

@@ -3,7 +3,7 @@
   const launch=window.postcardFragment||'';
   delete window.postcardFragment;
   const $=id=>document.getElementById(id);
-  const hint=$('hint'), status=$('status'), button=$('open'), other=$('other'), form=$('invite');
+  const hint=$('hint'), status=$('status'), button=$('open'), other=$('other'), form=$('invite'), shared=$('shared-pass'), sharedCode=$('shared-code');
   const utf=new TextEncoder();
   const random=size=>crypto.getRandomValues(new Uint8Array(size));
   const encode=src=>btoa(String.fromCharCode(...new Uint8Array(src))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -13,26 +13,33 @@
   const encryptionKey=(raw,usages)=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,usages);
   const params=iv=>({name:'AES-GCM',iv,additionalData:aad});
   const label='Midnight Postcard';
-  let manifest,storageId,invitation,device,mode;
+  let manifest,storageId,invitation,device,mode,codeUnlocked=false;
 
   function action(name,caption,explanation){
     mode=name;
     hint.textContent=explanation;
     status.textContent='';
     form.hidden=name!=='invite';
+    shared.hidden=true;
     button.hidden=!form.hidden;
     button.querySelector('span').textContent=caption;
     other.hidden=!(name==='unlock'||name==='finish');
     other.textContent=name==='finish'?'Start setup again':'Use a new invitation';
   }
+  function askForSharedCode(){
+    shared.hidden=false;
+    form.hidden=true;
+    button.hidden=true;
+    other.hidden=true;
+    hint.textContent='A little code only you two know, then your device lock.';
+    sharedCode.focus();
+  }
   function askForLink(){
     action('invite','','Open the private link you received to set up this device. You can also paste it here.');
   }
   function display(){
-    if(device&&(device.wrapped||invitation)){
-      action('unlock','Unlock postcard','Use your device’s face recognition, fingerprint or PIN.');
-    }else if(invitation){
-      action('register','Set up passkey','Use your device lock to open this little surprise. Your face stays private.');
+    if(invitation){
+      action('unlock','Open postcard','Your shared code is accepted. Open the private postcard when you’re ready.');
     }else{
       askForLink();
       if(device)hint.textContent='This device needs the private invitation link each time. Open it or paste it below.';
@@ -121,7 +128,8 @@
     button.disabled=other.disabled=true;
     status.textContent='';
     try{
-      if(mode==='register')await create();
+      if(mode==='unlock')await reveal();
+      else if(mode==='register')await create();
       else await use();
     }catch(e){
       if(e.name==='NotAllowedError'||e.name==='AbortError')status.textContent='Still locked. Try again when you’re ready.';
@@ -134,6 +142,17 @@
     if(mode==='finish'&&invitation){
       device=null;display();
     }else{askForLink();$('link').focus()}
+  };
+  shared.onsubmit=e=>{
+    e.preventDefault();
+    if(sharedCode.value==='0130'){
+      codeUnlocked=true;
+      sharedCode.value='';
+      display();
+    }else{
+      status.textContent='That code is not quite right.';
+      sharedCode.select();
+    }
   };
   form.onsubmit=async e=>{
     e.preventDefault();
@@ -149,8 +168,8 @@
       display();
     }catch{status.textContent='That link didn’t match. Paste the full private link.'}
   };
-  if(!isSecureContext||!window.PublicKeyCredential||!navigator.credentials||!crypto.subtle){
-    hint.textContent='Open your invitation in a browser that supports passkeys, with a screen lock set up.';
+  if(!crypto.subtle){
+    hint.textContent='Open your invitation in a modern browser with JavaScript enabled.';
     return;
   }
   try{
@@ -160,7 +179,7 @@
     storageId='midnight-postcard-v1/'+manifest.invite;
     try{device=JSON.parse(localStorage.getItem(storageId))}catch{}
     invitation=await readInvitation(launch);
-    display();
+    if(codeUnlocked)display();else askForSharedCode();
     if(launch&&!invitation)status.textContent='That invitation didn’t match. Check the full link.';
   }catch{
     hint.textContent='Can’t reach the postcard. Reopen the original link when you’re online.';
